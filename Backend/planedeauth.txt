@@ -1,0 +1,271 @@
+Parfait, on part sur **Supabase-first**. Voici le plan final, spécifique à ce choix. Aucun fichier n’a été modifié.
+
+## Architecture cible
+
+```text
+React (Vite)
+  │
+  ├─ supabase.auth.signUp / signInWithPassword
+  │        │
+  │        └─ JWT Supabase
+  │
+  ├─ lib/api.js  →  Authorization: Bearer <JWT Supabase>
+  │
+  └─ AuthContext → user normalisé (profil MongoDB)
+           │
+           ▼
+Express API
+  ├─ vérifie le JWT Supabase (JWKS)
+  ├─ GET /api/me
+  └─ POST /api/auth/register  (création du profil MongoDB)
+           │
+           ▼
+MongoDB (users)
+```
+
+Supabase reste **la seule source d’identité**. Le backend ne délivre pas de JWT dans ce mode : il vérifie celui de Supabase et maintient le profil MongoDB.
+
+## Prérequis Supabase
+
+Dans le dashboard Supabase :
+
+1. **Authentication → Providers → Email**
+   - Désactiver **Confirm email** pour la démo.
+   - Sans ça, `signUp` ne retourne pas de session et l’utilisateur ne peut pas se connecter immédiatement.
+
+2. **Authentication → URL Configuration**
+   - Site URL : `http://localhost:5173`
+   - Redirect URLs : `http://localhost:5173/**`
+
+3. **Clés JWT**
+   - Le projet utilise déjà des clés asymétriques ES256 (JWKS). Le backend les vérifie via `SUPABASE_URL`.
+   - Si tu passes un jour en HS256, ajouter `SUPABASE_JWT_SECRET` dans `dosecare-backend/.env`.
+
+> Si tu ne peux pas désactiver la confirmation e-mail : le flux reste possible, mais l’utilisateur devra confirmer son e-mail avant de se connecter. Le profil MongoDB sera créé au premier login après confirmation. Le front doit afficher le message d’attente.
+
+## Étapes d’implémentation
+
+### 1. Variables d’environnement
+
+Dans `dosecare-backend/.env` et `.env.example` :
+
+```env
+VITE_API_URL=http://localhost:3000
+```
+
+`vite.config.js` charge déjà ce fichier via `envDir: '../..'`.
+
+Option recommandée pour éviter les problèmes CORS en dev, dans `vite.config.js` :
+
+```js
+server: {
+  proxy: {
+    '/api': { target: 'http://localhost:3000', changeOrigin: true },
+  },
+},
+```
+
+Avec le proxy, `VITE_API_URL` peut rester vide en dev.
+
+### 2. Client API centralisé
+
+Créer `src/lib/api.js` :
+
+- instance `axios` (ajouter `axios` aux dépendances) ;
+- `baseURL = import.meta.env.VITE_API_URL || ''` ;
+- intercepteur requête :
+  - `supabase.auth.getSession()` ;
+  - si session → `Authorization: Bearer ${session.access_token}`.
+- intercepteur réponse :
+  - si `401` → `supabase.auth.refreshSession()` une seule fois, puis rejouer la requête ;
+  - si le refresh échoue → `supabase.auth.signOut()` ;
+  - normaliser les erreurs en `ApiError { status, code, message, details }`.
+- Ne pas mettre le token Supabase dans `localStorage` : le SDK le gère déjà.
+
+### 3. Service auth Supabase
+
+Refactoriser `src/services/auth.js` :
+
+```js
+signUp({ name, email, password, role })
+  → supabase.auth.signUp({
+      email, password,
+      options: { data: { full_name: name, role } }
+    })
+  → si data.session : syncProfile(data.session)
+  → retour { session, user, requiresEmailConfirmation: !data.session }
+
+signIn({ email, password })
+  → supabase.auth.signInWithPassword(...)
+  → syncProfile(data.session)
+  → retour { session, user }
+
+signOut()
+  → supabase.auth.signOut()
+
+getAccessToken()
+  → session?.access_token ?? null
+
+onAuthStateChange(callback)
+  → délégation au SDK
+```
+
+**Fonction `syncProfile(session)`** — le cœur de l’intégration :
+
+```js
+async function syncProfile(session) {
+  try {
+    const { user } = await api.get('/api/me'); // JWT Supabase via intercepteur
+    return user;
+  } catch (err) {
+    if (err.status === 403 && err.code === 'PROFILE_NOT_FOUND') {
+      const full_name =
+        session.user.user_metadata?.full_name || session.user.email;
+      const role = session.user.user_metadata?.role || 'patient';
+
+      try {
+        await api.post('/api/auth/register', { full_name, role });
+      } catch (e) {
+        if (!(e.status === 409 && e.code === 'PROFILE_EXISTS')) throw e;
+      }
+
+      const { user } = await api.get('/api/me');
+      return user;
+    }
+    throw err;
+  }
+}
+```
+
+Points importants :
+- `POST /api/auth/register` doit être appelé **avec la session Supabase active**.
+- Le backend attend `{ full_name, role }` et le JWT Supabase.
+- L’opération est idempotente : `409 PROFILE_EXISTS` est ignoré.
+- Si `role` ou `full_name` manquent dans `user_metadata`, prévoir un fallback ou demander à l’utilisateur de compléter son profil.
+
+### 4. Réécrire `AuthContext`
+
+`src/context/AuthContext.jsx` doit exposer :
+
+```js
+{
+  user,              // profil MongoDB normalisé
+  session,           // session Supabase
+  loading,
+  isAuthenticated,
+  signIn,
+  signUp,
+  signOut,
+  refreshUser,
+}
+```
+
+Profil normalisé attendu :
+
+```js
+{
+  id, email, full_name, role, age, auth_provider
+}
+```
+
+Au montage :
+
+1. `supabase.auth.getSession()`.
+2. Si session → `syncProfile(session)`.
+3. S’abonner à `onAuthStateChange` :
+   - `SIGNED_IN` → sync profil ;
+   - `TOKEN_REFRESHED` → mettre à jour `session` sans refaire de sync ;
+   - `SIGNED_OUT` → vider `user` et `session`.
+4. `loading` reste `true` jusqu’à la fin du bootstrap.
+
+En React StrictMode, l’effet est exécuté deux fois en dev : `syncProfile` doit rester idempotent (c’est le cas grâce au 409).
+
+### 5. Adapter `AuthForm.jsx`
+
+- `signUp` envoie `name` → `full_name` dans les métadonnées Supabase.
+- Après `signUp` :
+  - si `requiresEmailConfirmation` → afficher « Compte créé. Consultez votre e-mail pour confirmer votre adresse. » ;
+  - sinon, si `user` → `navigate(user.role === 'doctor' ? '/d' : '/p')`.
+- Après `signIn` → redirection selon `user.role`.
+- Si `location.state.from` existe → y revenir en priorité.
+- Traduire les erreurs Supabase :
+  - `Invalid login credentials` → « E-mail ou mot de passe incorrect. »
+  - `Email not confirmed` → « Confirmez votre e-mail avant de vous connecter. »
+  - `User already registered` → « Un compte existe déjà avec cette adresse. »
+- Conserver le choix patient/médecin à l’inscription.
+
+### 6. Protéger les routes
+
+Créer `src/components/RequireAuth.jsx` :
+
+```jsx
+if (loading) return <Spinner />;
+if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+if (role && user.role !== role) {
+  return <Navigate to={user.role === 'doctor' ? '/d' : '/p'} replace />;
+}
+return children;
+```
+
+Créer `src/components/PublicOnly.jsx` pour rediriger un utilisateur déjà connecté depuis `/login` et `/register`.
+
+Mettre à jour `App.jsx` :
+
+```jsx
+<Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+<Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
+<Route path="/p" element={<RequireAuth role="patient"><PatientDashboard /></RequireAuth>} />
+<Route path="/d" element={<RequireAuth role="doctor"><DoctorDashboard /></RequireAuth>} />
+```
+
+### 7. Navigation et dashboards
+
+- `Navbar.jsx` : `user?.full_name` au lieu de `user?.user_metadata?.full_name`.
+- `MobileMenu.jsx` : idem.
+- Ajouter un lien « Mon espace » vers `/p` ou `/d` selon le rôle.
+- `DoctorDashboard.jsx` :
+  - remplacer `Dr Sami` / `DS` par `user.full_name` et ses initiales ;
+  - logout → `await signOut(); navigate('/login')`.
+- `PatientDashboard.jsx` :
+  - remplacer `Salma` / `S` par `user.full_name` et ses initiales ;
+  - logout → même logique.
+- Les données médicaments/doses restent statiques pour l’instant : cette phase ne concerne que l’auth.
+
+## Tests de validation
+
+### Backend
+
+```bash
+npm run test:auth
+npx newman run postman/DoseCare-Auth.postman_collection.json -e postman/DoseCare-Auth.postman_environment.json
+```
+
+Ces tests valident déjà les routes locales. Le mode Supabase utilise les mêmes routes backend, avec un JWT Supabase.
+
+### Frontend
+
+1. Inscription patient avec confirmation e-mail désactivée → session immédiate → profil MongoDB créé → redirection `/p`.
+2. Inscription médecin → redirection `/d`.
+3. Login → `GET /api/me` → 200 → dashboard du bon rôle.
+4. Refresh de la page → session Supabase restaurée → profil rechargé.
+5. Logout → session vidée → `/p` et `/d` redirigent vers `/login`.
+6. Patient sur `/d` → redirigé `/p` ; médecin sur `/p` → redirigé `/d`.
+7. Mauvais mot de passe → message d’erreur.
+8. E-mail non confirmé → message explicite.
+9. DevTools → vérifier `Authorization: Bearer <JWT Supabase>` sur `/api/me` et `/api/auth/register`.
+10. MongoDB → vérifier `users` avec `supabase_uid`, `email`, `full_name`, `role`, `auth_provider: 'supabase'`.
+
+## Ordre conseillé
+
+1. Config Supabase (confirmation e-mail + URLs).
+2. `VITE_API_URL` + proxy Vite.
+3. `lib/api.js`.
+4. `services/auth.js` + `syncProfile`.
+5. `AuthContext`.
+6. `AuthForm` + guards + `App.jsx`.
+7. Navbar / MobileMenu / dashboards.
+8. Tests.
+
+Estimation : **3 à 5 heures** pour l’auth complète, hors branchement des données médicaments/doses.
+
+> Rappel : je suis en mode Plan, donc je ne modifie pas les fichiers. Pour lancer l’implémentation, il faudra passer en mode Build/Agent.
