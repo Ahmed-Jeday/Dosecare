@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
+import QrImageImporter from "../components/QrImageImporter.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { medicineIdFromQrValue } from "../lib/medicineQr.js";
 import {
   addPatientMedication,
   confirmDose as confirmDoseRequest,
@@ -719,7 +721,7 @@ function AddMedModal({ catalog, activeIds, onClose, onSave }) {
   const [saving, setSaving] = useState(false);
 
   const findMedicine = (raw) => {
-    const id = raw.trim().toUpperCase().replace("DOSECARE://MED/", "");
+    const id = medicineIdFromQrValue(raw);
     return catalog.find((m) => String(m.id).toUpperCase() === id);
   };
 
@@ -730,12 +732,16 @@ function AddMedModal({ catalog, activeIds, onClose, onSave }) {
     setTimes(m.default_times ?? m.times ?? []);
   };
 
-  // Le QR contient dosecare://med/MED-xxx (mobile_scanner côté Flutter, ici simulé)
-  const simulateScan = (e) => {
-    e.preventDefault();
-    const m = findMedicine(code);
+  const readCode = (raw) => {
+    setCode(raw);
+    const m = findMedicine(raw);
     if (!m) return setError("QR code non reconnu. Vérifiez l’identifiant (ex. MED-004).");
     choose(m);
+  };
+
+  const submitCode = (e) => {
+    e.preventDefault();
+    readCode(code);
   };
 
   const save = async () => {
@@ -770,14 +776,10 @@ function AddMedModal({ catalog, activeIds, onClose, onSave }) {
 
             {mode === "scan" ? (
               <div className="scan">
-                <div className="viewfinder">
-                  <span className="c tl" /><span className="c tr" /><span className="c bl" /><span className="c br" />
-                  <span className="laser" />
-                  <p>Placez le QR code du médicament dans le cadre</p>
-                </div>
-                <form onSubmit={simulateScan} className="sim">
-                  <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="MED-004" aria-label="Identifiant du médicament" />
-                  <button className="btn" type="submit">Simuler un scan</button>
+                <QrImageImporter onCodeRead={readCode} />
+                <form onSubmit={submitCode} className="sim">
+                  <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="MED-004" aria-label="Saisir l’identifiant du médicament" />
+                  <button className="btn" type="submit">Rechercher l’identifiant</button>
                 </form>
               </div>
             ) : (

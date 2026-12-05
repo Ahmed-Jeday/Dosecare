@@ -1,0 +1,834 @@
+/* ------------------------------ Invitations ---------------------------- */
+
+.dd-invite-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dd-mini-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+
+.dd-mini-stat-icon {
+  width: 37px;
+  height: 37px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.dd-mini-stat--warning .dd-mini-stat-icon {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.dd-mini-stat--info .dd-mini-stat-icon {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.dd-mini-stat--success .dd-mini-stat-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dd-mini-stat--neutral .dd-mini-stat-icon {
+  background: var(--slate-soft);
+  color: var(--slate);
+}
+
+.dd-mini-stat > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.dd-mini-stat span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dd-mini-stat strong {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.dd-invitations-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dd-link-list-card {
+  min-width: 0;
+}
+
+.dd-link-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+}
+
+.dd-link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 6px;
+  border-top: 1px solid var(--border);
+}
+
+.dd-link-row:first-child {
+  border-top: 0;
+}
+
+.dd-link-row.is-closed {
+  opacity: 0.62;
+}
+
+.dd-link-main {
+  flex: 1;
+  min-width: 145px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.dd-link-main strong {
+  font-size: 12.5px;
+}
+
+.dd-link-main span {
+  color: var(--muted);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.dd-link-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.dd-pending-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dd-inline-empty {
+  padding: 26px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.dd-inline-empty svg {
+  color: var(--primary);
+}
+
+.dd-inline-empty p {
+  font-size: 12px;
+  max-width: 320px;
+}
+
+.dd-list-busy {
+  margin-top: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dd-invite-form {
+  position: sticky;
+  top: 96px;
+}
+
+.dd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.dd-access-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dd-access-options legend {
+  margin-bottom: 5px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.dd-access-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dd-access-option:hover {
+  border-color: var(--border-strong);
+}
+
+.dd-access-option.is-active {
+  background: var(--primary-soft-2);
+  border-color: var(--primary);
+}
+
+.dd-access-option input {
+  width: auto;
+  margin-top: 4px;
+  accent-color: var(--primary);
+  flex: none;
+}
+
+.dd-access-option-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--slate-soft);
+  color: var(--slate);
+}
+
+.dd-access-option.is-active .dd-access-option-icon {
+  background: #ffffff;
+  color: var(--primary-dark);
+}
+
+.dd-access-option > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dd-access-option strong {
+  font-size: 12.5px;
+}
+
+.dd-access-option small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* --------------------------- Suivi traitements ------------------------- */
+
+.dd-tracking-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-tracking-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dd-tracking-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-tracking-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 6px;
+  border-top: 1px solid var(--border);
+}
+
+.dd-tracking-row:first-child {
+  border-top: 0;
+}
+
+.dd-tracking-patient {
+  flex: 0 0 165px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.dd-tracking-patient > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.dd-tracking-patient strong {
+  font-size: 12.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-tracking-patient small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dd-tracking-patient:hover strong {
+  color: var(--primary-dark);
+}
+
+.dd-tracking-med {
+  flex: 1 1 210px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dd-tracking-med > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.dd-tracking-med strong {
+  font-size: 12.5px;
+}
+
+.dd-tracking-med strong span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dd-tracking-med small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dd-tracking-times {
+  flex: 0 1 auto;
+}
+
+.dd-tracking-times .dd-chips {
+  justify-content: flex-end;
+}
+
+.dd-tracking-status {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.dd-tracking-none {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dd-dose-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.dd-dose-dot {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-dose-dot--pending {
+  background: var(--info-soft);
+  border-color: #d8e5ff;
+  color: var(--info);
+}
+
+.dd-dose-dot--confirmed {
+  background: var(--success-soft);
+  border-color: #cdeedd;
+  color: #0f7a50;
+}
+
+.dd-dose-dot--late {
+  background: var(--warning-soft);
+  border-color: #f5dfbc;
+  color: #a65c05;
+}
+
+.dd-dose-dot--missed {
+  background: var(--danger-soft);
+  border-color: #f5d3d3;
+  color: #b83f3f;
+}
+
+.dd-tracking-hint {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* -------------------------------- Analyses ----------------------------- */
+
+.dd-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.75fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.dd-distribution-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dd-dist-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.dd-dist-head > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.dd-dist-head strong {
+  font-size: 12.3px;
+}
+
+.dd-dist-head small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.dd-dist-head b {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.dd-dist-head b small {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dd-dist-note {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft-2);
+  border: 1px solid #d9efea;
+  color: var(--primary-dark);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.dd-dist-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.dd-dist-note p {
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.dd-analytics-table-card {
+  padding: 20px;
+}
+
+.dd-table-wrap {
+  overflow-x: auto;
+}
+
+.dd-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+}
+
+.dd-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dd-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 12.3px;
+  vertical-align: middle;
+}
+
+.dd-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dd-table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.dd-table tbody tr:hover {
+  background: #f7faf9;
+}
+
+.dd-table-patient {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 170px;
+}
+
+.dd-table-patient > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.dd-table-patient strong {
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.dd-table-patient small {
+  color: var(--muted);
+  font-size: 10px;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-table-rate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+
+.dd-table-rate .dd-progress {
+  width: 64px;
+  flex: none;
+}
+
+/* ------------------------------- Paramètres ---------------------------- */
+
+.dd-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dd-settings-card {
+  min-width: 0;
+}
+
+.dd-settings-profile {
+  grid-row: span 2;
+}
+
+.dd-profile-big {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--primary-soft-2);
+  border: 1px solid #d9efea;
+}
+
+.dd-profile-big > div {
+  min-width: 0;
+}
+
+.dd-profile-big strong {
+  display: block;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.dd-profile-big > div > span {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.dd-detail-list {
+  margin-top: 14px;
+}
+
+.dd-detail-list > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.dd-detail-list > div:first-child {
+  border-top: 0;
+}
+
+.dd-detail-list dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.dd-detail-list dt svg {
+  color: var(--primary-dark);
+}
+
+.dd-detail-list dd {
+  font-size: 12.3px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.dd-settings-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dd-settings-metrics > div {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: #f8fbfa;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dd-settings-metrics span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dd-settings-metrics strong {
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.dd-access-explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.dd-access-explainer > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.dd-access-explainer-icon {
+  width: 33px;
+  height: 33px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.dd-access-explainer-icon--manage {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dd-access-explainer-icon--read {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.dd-access-explainer strong {
+  display: block;
+  font-size: 12.3px;
+}
+
+.dd-access-explainer p {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.dd-settings-text {
+  color: var(--muted);
+  font-size: 12.3px;
+  margin-bottom: 14px;
+}
+
+.dd-danger-zone .dd-btn {
+  width: 100%;
+}
+
+/* ------------------------------ Responsive ----------------------------- */
+
+@media (max-width: 1200px) {
+  .dd-tracking-row {
+    gap: 9px;
+  }
+
+  /* Le nom du patient ouvre déjà le dossier : on retire le bouton redondant
+     pour éviter que la ligne ne se casse sur tablette. */
+  .dd-tracking-row > .dd-btn {
+    display: none;
+  }
+
+  .dd-invite-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dd-invitations-grid,
+  .dd-analytics-grid,
+  .dd-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dd-invite-form {
+    position: static;
+  }
+
+  .dd-settings-profile {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .dd-invite-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dd-link-row {
+    align-items: flex-start;
+  }
+
+  .dd-link-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+    padding-left: 44px;
+  }
+
+  .dd-tracking-patient {
+    flex-basis: 100%;
+  }
+
+  .dd-tracking-med {
+    flex-basis: 100%;
+  }
+
+  .dd-tracking-times {
+    flex: 1;
+  }
+
+  .dd-tracking-times .dd-chips {
+    justify-content: flex-start;
+  }
+
+  .dd-tracking-status {
+    align-items: flex-start;
+  }
+
+  .dd-dose-dots {
+    justify-content: flex-start;
+  }
+
+  .dd-settings-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dd-profile-big {
+    align-items: flex-start;
+  }
+
+  .dd-detail-list > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dd-detail-list dd {
+    text-align: left;
+  }
+}
